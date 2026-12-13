@@ -16,6 +16,11 @@ def load_movies() -> pd.DataFrame:
     return pd.read_csv(dataset_dir() / "movies.csv")
 
 
+def load_links() -> pd.DataFrame:
+    """movieId, imdbId (2428170 for "tt2428170"), tmdbId (empty for some movies)."""
+    return pd.read_csv(dataset_dir() / "links.csv")
+
+
 def load_genome_tags() -> pd.DataFrame:
     """tagId, tag: the 1128 tags of the tag genome."""
     return pd.read_csv(dataset_dir() / "genome-tags.csv")

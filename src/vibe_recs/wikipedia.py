@@ -1,6 +1,7 @@
 """Finding a movie's English Wikipedia article by its IMDb id and reading it by sections."""
 
 import re
+import time
 
 import httpx
 
@@ -10,8 +11,15 @@ WIKIDATA_API = "https://www.wikidata.org/w/api.php"
 ENWIKI_API = "https://en.wikipedia.org/w/api.php"
 # The text before the first heading: Wikipedia calls it the lead section.
 LEAD = "Lead"
+# A request is tried this many times in all, waiting 2, 4, 8... seconds in between.
+_ATTEMPTS = 4
+_RETRY_STATUSES = {429, 500, 502, 503, 504}
 # A top-level heading on a line of its own: "== Plot ==", but not "=== Home media ===".
 _HEADING = re.compile(r"^== (.+?) ==$", flags=re.MULTILINE)
+
+
+class WikimediaApiError(Exception):
+    """An error the API reported in its answer: {"code": ..., "info": ...}."""
 
 
 def make_client() -> httpx.Client:
@@ -24,9 +32,34 @@ def make_client() -> httpx.Client:
 
 
 def _get(client: httpx.Client, url: str, **params) -> dict:
-    response = client.get(url, params={**params, "format": "json", "formatversion": 2})
-    response.raise_for_status()
-    return response.json()
+    """GET a Wikimedia API and return its JSON, trying again after network errors, answers
+    that mean "not now" (429 Too Many Requests, 5xx) and errors the API reports in its JSON,
+    waiting longer each time."""
+    params = {**params, "format": "json", "formatversion": 2}
+    for attempt in range(1, _ATTEMPTS + 1):
+        last = attempt == _ATTEMPTS
+        try:
+            response = client.get(url, params=params)
+        except httpx.TransportError:
+            if last:
+                raise
+            time.sleep(2**attempt)
+            continue
+        if response.status_code in _RETRY_STATUSES and not last:
+            # The server may say how long to wait, in seconds.
+            retry_after = response.headers.get("Retry-After", "")
+            time.sleep(int(retry_after) if retry_after.isdigit() else 2**attempt)
+            continue
+        response.raise_for_status()
+        data = response.json()
+        # The API reports its own errors with status 200 and an "error" object in the JSON.
+        if "error" in data:
+            if last:
+                raise WikimediaApiError(data["error"])
+            time.sleep(2**attempt)
+            continue
+        return data
+    raise AssertionError("unreachable: the last attempt returns or raises")
 
 
 def find_article_title(client: httpx.Client, imdb_id: int) -> str | None:
