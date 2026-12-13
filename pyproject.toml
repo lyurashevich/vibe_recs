@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "Lizaveta Yurashevich", email = "lizaveta.yurashevich@softensity.com" }
+    { name = "Lizaveta Yurashevich", email = "lizaveta.yurashevich@gmail.com" }
 ]
 requires-python = ">=3.14"
 dependencies = [
