@@ -35,3 +35,11 @@ def load_genome_scores() -> pd.DataFrame:
 def load_user_tags() -> pd.DataFrame:
     """userId, movieId, tag, timestamp: free-form tags that users gave movies."""
     return pd.read_csv(dataset_dir() / "tags.csv")
+
+
+def load_genome_matrix() -> pd.DataFrame:
+    """The tag genome as a table: one row per movie (index movieId), one column per tagId.
+
+    Each row is the movie described by 1128 numbers, i.e. a vector we can compare.
+    """
+    return load_genome_scores().pivot(index="movieId", columns="tagId", values="relevance")
