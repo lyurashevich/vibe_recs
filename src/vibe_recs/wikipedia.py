@@ -111,36 +111,3 @@ def read_sections(client: httpx.Client, title: str) -> dict[str, str]:
     for name, text in zip(parts[1::2], parts[2::2], strict=True):
         sections[name] = text.strip()
     return sections
-
-
-# A heading of any level on a line of its own: "== Reception ==", "=== Critical response ===".
-_ANY_HEADING = re.compile(r"^=+ (.+?) =+$", flags=re.MULTILINE)
-# Headings of the parts where critics describe the movie: "Reception", "Critical reception",
-# "Critical response", "Reviews"... but not "Box office" or "Accolades".
-_CRITICS_HEADING = re.compile(r"recept|critic|response|review", flags=re.IGNORECASE)
-
-
-def critics_text(sections: dict[str, str]) -> str:
-    """What critics say about the movie, from read_sections(); empty if the article has none.
-
-    The part is called differently from article to article and is sometimes a subsection
-    ("=== Critical reception ===" inside "Release"), so every heading of every level is
-    looked at. Subsections with other headings ("=== Box office ===") are left out.
-    """
-    found = []
-    for name, text in sections.items():
-        if name == LEAD:
-            continue
-        # [own text, subheading, text, subheading, text, ...]
-        parts = _ANY_HEADING.split(text)
-        headings = [name, *parts[1::2]]
-        texts = [parts[0], *parts[2::2]]
-        for heading, part in zip(headings, texts, strict=True):
-            if _CRITICS_HEADING.search(heading) and part.strip():
-                found.append(part.strip())
-    return "\n\n".join(found)
-
-
-def movie_text(sections: dict[str, str]) -> str:
-    """The text that describes the movie's vibe: the lead, then what critics say."""
-    return "\n\n".join(part for part in (sections[LEAD], critics_text(sections)) if part)
