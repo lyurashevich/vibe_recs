@@ -34,7 +34,7 @@ Very early. For now it's a script for one person, not a service.
 - [x] Embeddings, and similar movies by the genome and embeddings together
 - [x] The `vibe-recs` command: similar movies by title
 - [x] Wishes in the request through an LLM
-- [ ] Measuring quality: a test set of "movie → movies that must be close" and recall@10 for the genome, embeddings and their mix, to choose the weights by numbers, not by eye
+- [ ] Measuring quality: an LLM scores the recommendations for vibe fit (LLM-as-judge), to compare the genome, embeddings and their mix without a hand-labelled test set
 
 ## Later: a movie social network
 
