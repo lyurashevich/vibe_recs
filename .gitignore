@@ -17,3 +17,7 @@ data/
 
 # PyCharm
 .idea/
+
+# Benchmark output (regenerate with scripts/benchmark_llm.py)
+benchmarks/results.json
+benchmarks/results.md

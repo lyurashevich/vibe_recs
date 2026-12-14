@@ -1,0 +1,85 @@
+# LLM providers to benchmark (scripts/benchmark_llm.py). All speak the OpenAI chat API, so only
+# the base URL, the key and the model names differ. API keys come from .env (key_env); a keyless
+# provider has no key_env. Edit the model lists to taste and run the benchmark again.
+#
+# Cloudflare's base URL needs your account id: set CLOUDFLARE_ACCOUNT_ID in .env (not a secret,
+# but kept out of git with the rest of .env). Without it, Cloudflare is skipped.
+
+[[provider]]
+name = "vaaya"
+base_url = "https://vaaya.ai/api/llm/v1"
+key_env = "VAAYA_API_KEY"
+models = ["vaaya/free", "openai/gpt-oss-120b:free", "deepseek/deepseek-v4-flash:free"]
+
+[[provider]]
+name = "openrouter"
+base_url = "https://openrouter.ai/api/v1"
+key_env = "OPENROUTER_API_KEY"
+models = ["google/gemma-4-31b-it:free"]
+
+[[provider]]
+name = "aionlabs"
+base_url = "https://api.aionlabs.ai/v1"
+key_env = "AIONLABS_API_KEY"
+models = [
+    "aion-labs/aion-2.0",
+    "aion-labs/aion-3.0",
+    "aion-labs/aion-3.0-mini",
+    "aion-labs/aion-3.5",
+    "aion-labs/aion-3.5-mini",
+]
+
+[[provider]]
+name = "axforge"
+base_url = "https://api.axforge.ai/v1"
+key_env = "AXFORGE_API_KEY"
+models = ["qwen3.8-27b", "qwen3.8-flash-next", "glm-5.3-flash", "mimo-v2.6-flash"]
+
+[[provider]]
+name = "cloudflare"
+base_url = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
+key_env = "CLOUDFLARE_API_TOKEN"
+models = [
+    "@cf/openai/gpt-oss-120b",
+    "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/zai-org/glm-4.7-flash",
+    "@cf/mistralai/mistral-small-3.1-24b-instruct",
+]
+
+[[provider]]
+name = "gonkabroker"
+base_url = "https://proxy.gonkabroker.com/v1"
+key_env = "GONKABROKER_API_KEY"
+models = ["MiniMaxAI/MiniMax-M2.7", "deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash"]
+
+[[provider]]
+name = "inpherio"
+base_url = "https://inpherio.co.uk/v1"
+key_env = "INPHERIO_API_KEY"
+models = ["qwen3.5:2b", "qwen3.5:0.8b", "granite3.3:2b"]
+
+[[provider]]
+name = "kilocode"
+base_url = "https://api.kilo.ai/api/gateway"
+models = ["kilo-auto/free"]
+
+[[provider]]
+name = "llm7"
+base_url = "https://api.llm7.io/v1"
+models = ["gpt-oss:20b"]
+
+[[provider]]
+name = "ovhcloud"
+base_url = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+models = [
+    "gpt-oss-120b",
+    "gpt-oss-20b",
+    "Qwen3.5-397B-A17B",
+    "Qwen3.8-27B",
+    "Qwen3.6-27B",
+    "Qwen3.5-9B",
+    "Meta-Llama-3_3-70B-Instruct",
+    "Mistral-Small-3.2-24B-Instruct",
+]
