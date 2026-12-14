@@ -7,7 +7,6 @@ prompt, and the LLM chooses only among them, so it can't recommend a movie we do
 
 from dataclasses import dataclass
 
-import openai
 from pydantic import BaseModel, ValidationError
 
 from vibe_recs.llm import ask
@@ -100,7 +99,6 @@ def parse_answer(answer: str, candidates: list[Candidate]) -> list[Recommendatio
 
 
 def pick_for_wish(
-    client: openai.OpenAI,
     liked_title: str,
     liked_tags: str,
     wish: str,
@@ -108,5 +106,5 @@ def pick_for_wish(
     top_n: int = 10,
 ) -> tuple[list[Recommendation], str]:
     """The movies the LLM picked for the wish among the candidates, and the model that picked."""
-    answer, model = ask(client, build_messages(liked_title, liked_tags, wish, candidates, top_n))
+    answer, model = ask(build_messages(liked_title, liked_tags, wish, candidates, top_n))
     return parse_answer(answer, candidates)[:top_n], model
