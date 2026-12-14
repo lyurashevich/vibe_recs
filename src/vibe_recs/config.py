@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +12,9 @@ class Settings(BaseSettings):
 
     # Where downloaded datasets are kept (not in git).
     data_dir: Path = Path("data")
+    # TMDB "API Read Access Token" (themoviedb.org → Settings → API). SecretStr hides it in
+    # print() and logs: the real value is only in .get_secret_value().
+    tmdb_read_token: SecretStr
 
 
 @lru_cache
