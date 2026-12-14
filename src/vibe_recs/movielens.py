@@ -17,8 +17,10 @@ def load_movies() -> pd.DataFrame:
 
 
 def load_links() -> pd.DataFrame:
-    """movieId, imdbId (2428170 for "tt2428170"), tmdbId (empty for some movies)."""
-    return pd.read_csv(dataset_dir() / "links.csv")
+    """movieId, imdbId (2428170 for "tt2428170"), tmdbId (<NA> for some movies)."""
+    # "Int64" (capital I) is an integer column that can have gaps: with the default int64 the
+    # gaps would turn the whole column into floats (250574.0).
+    return pd.read_csv(dataset_dir() / "links.csv", dtype={"tmdbId": "Int64"})
 
 
 def load_genome_tags() -> pd.DataFrame:
