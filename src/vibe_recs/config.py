@@ -11,9 +11,6 @@ class Settings(BaseSettings):
 
     # Where downloaded datasets are kept (not in git).
     data_dir: Path = Path("data")
-    # Wikimedia asks every API client to say in its User-Agent how to reach its author:
-    # https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
-    wikimedia_contact: str = "https://github.com/lyurashevich/vibe_recs"
 
 
 @lru_cache

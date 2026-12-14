@@ -18,8 +18,8 @@ The vibe of *Creep* is something else: awkwardness, cringe humor, slow dread, a 
 
 1. **Movie data.**
    - [MovieLens 25M](https://grouplens.org/datasets/movielens/): the Tag Genome, which scores how well each of 1,128 tags (`creepy`, `atmospheric`, `dark humor`, …) fits ~13.8k movies, plus free-form user tags (`found footage`, `awkward`, …).
-   - Wikipedia: short plot summaries, linked to movies through the IMDb ids in MovieLens.
-2. **Movie text → vector.** For each movie, the top tags and the plot are joined into one text, and a ready-made Hugging Face model (`sentence-transformers`) turns it into a vector (an embedding). Movies with a similar vibe get vectors close to each other. We don't train the model, we only use it.
+   - [TMDB](https://www.themoviedb.org/): keywords people gave the movies, linked through the TMDB ids in MovieLens.
+2. **Movie text → vector.** For each movie, the top tags are joined into one text, and a ready-made Hugging Face model (`sentence-transformers`) turns it into a vector (an embedding). Movies with a similar vibe get vectors close to each other. We don't train the model, we only use it.
 3. **Vector store.** The vectors are kept in Qdrant (or FAISS to begin with). "Similar to X" means finding the nearest vectors.
 4. **Wishes through an LLM.** First we find ~50 candidates with a similar vibe. Then an LLM picks the best of them for the wish ("scarier", "funnier") and explains why they fit.
 
@@ -29,8 +29,8 @@ Very early. For now it's a script for one person, not a service.
 
 - [x] Project structure (uv, Python 3.14)
 - [x] Reading the MovieLens tables
-- [ ] Similar movies from Tag Genome scores alone (a simple baseline to compare against)
-- [ ] Plots from Wikipedia
+- [x] Similar movies from Tag Genome scores alone (a simple baseline to compare against)
+- [ ] Keywords from TMDB
 - [ ] Embeddings and vector search
 - [ ] Wishes in the request through an LLM
 

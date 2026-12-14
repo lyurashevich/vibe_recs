@@ -1,11 +1,8 @@
 """The text that describes a movie's vibe, to be turned into an embedding.
 
-It is the movie's tags (tag genome, then the ones users gave it most) and the first paragraph
-of its English Wikipedia article:
+It is the movie's tags: the tag genome ones first, then the ones users gave it most:
 
-    Tags: horror, creepy, weird, ..., found footage, stalker, ...
-
-    Creep is a 2014 American psychological horror film directed by Patrick Brice, ...
+    horror, creepy, weird, ..., found footage, stalker, ...
 """
 
 import pandas as pd
@@ -34,17 +31,7 @@ def frequent_user_tags(min_users: int = 2, n: int = 15) -> pd.Series:
     return users.groupby("movieId").head(n).groupby("movieId").tag.agg(list)
 
 
-def first_paragraph(lead: str) -> str:
-    """The lead's first paragraph: genre, style and what the movie is about. The next ones
-    are mostly release dates, box office and sequels."""
-    return lead.strip().split("\n", 1)[0].strip()
-
-
-def movie_text(genome_tags: list[str], user_tags: list[str], lead: str) -> str:
-    """The movie's text from its tags and Wikipedia lead (empty if it has no article)."""
+def movie_text(genome_tags: list[str], user_tags: list[str]) -> str:
+    """The movie's text from its tags."""
     # dict.fromkeys drops the tags that are in both lists and keeps the order.
-    tags = list(dict.fromkeys(genome_tags + user_tags))
-    parts = [f"Tags: {', '.join(tags)}"] if tags else []
-    if lead:
-        parts.append(first_paragraph(lead))
-    return "\n\n".join(parts)
+    return ", ".join(dict.fromkeys(genome_tags + user_tags))
