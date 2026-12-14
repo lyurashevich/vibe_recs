@@ -1,0 +1,77 @@
+"""The vibe-recs command: movies with a vibe similar to the one you name.
+
+uv run vibe-recs creep
+uv run vibe-recs "creep 2014" --top 20
+"""
+
+import argparse
+import re
+
+import pandas as pd
+
+from vibe_recs.embeddings import load_embeddings
+from vibe_recs.movielens import load_genome_matrix, load_movies
+from vibe_recs.search import hybrid_similar_movies
+
+# "Creep (2014)" -> name "Creep", year "2014".
+_YEAR = re.compile(r"^(?P<name>.*?)\s*\((?P<year>\d{4})\)\s*$")
+# MovieLens moves articles to the end: "Shining, The" is "The Shining".
+_ARTICLE = re.compile(r"^(?P<rest>.*), (?P<article>The|A|An)$")
+
+
+def readable_names(titles: pd.Series) -> pd.DataFrame:
+    """name ("the shining") and year ("1980") of each title, in lower case, for matching."""
+    parts = titles.str.extract(_YEAR)
+    names = parts.name.fillna(titles).str.replace(_ARTICLE, r"\g<article> \g<rest>", regex=True)
+    return pd.DataFrame({"name": names.str.lower(), "year": parts.year.fillna("")})
+
+
+def find_movies(movies: pd.DataFrame, query: str) -> pd.DataFrame:
+    """The movies whose title is the query ("creep", "creep 2014", "the shining"), or, if none
+    is, the movies whose title has it ("shining" finds "Shining, The" and "Shining Through")."""
+    query = query.lower().strip()
+    names = readable_names(movies.title)
+    exact = (names.name == query) | (names.name + " " + names.year == query)
+    if exact.any():
+        return movies[exact]
+    contains = names.name.str.contains(query, regex=False) | movies.title.str.lower().str.contains(
+        query, regex=False
+    )
+    return movies[contains]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Movies with a vibe similar to the one you name.")
+    parser.add_argument(
+        "title", nargs="+", help='a movie title, with its year if need be: "creep 2014"'
+    )
+    parser.add_argument("--top", type=int, default=10, help="how many movies to show (10)")
+    parser.add_argument(
+        "--genome-weight",
+        type=float,
+        default=0.7,
+        help="0..1: how much mood and style (genome) count against format and subject (0.7)",
+    )
+    args = parser.parse_args()
+
+    genome = load_genome_matrix()
+    # Only movies in the tag genome have vectors to compare.
+    movies = load_movies().set_index("movieId").loc[genome.index].reset_index()
+    found = find_movies(movies, " ".join(args.title))
+    if found.empty:
+        print("No such movie among the ones we know (the tag genome movies).")
+        return
+    if len(found) > 1:
+        print("Several movies match, name one of them more exactly (e.g. with its year):")
+        for title in found.title.head(20):
+            print(f"  {title}")
+        return
+
+    movie = found.iloc[0]
+    print(f"Like {movie.title}:\n")
+    similar = hybrid_similar_movies(
+        genome, load_embeddings(), int(movie.movieId), args.genome_weight, args.top
+    )
+    by_id = movies.set_index("movieId")
+    for rank, movie_id in enumerate(similar.index, start=1):
+        print(f"{rank:>3}. {by_id.title[movie_id]}  ({by_id.genres[movie_id].replace('|', ', ')})")
