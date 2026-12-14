@@ -1,4 +1,4 @@
-"""Reading the MovieLens 25M dataset (data/ml-25m, see README.txt there)."""
+"""Reading the MovieLens 32M dataset (data/ml-32m, see README.txt there)."""
 
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from vibe_recs.config import get_settings
 
 
 def dataset_dir() -> Path:
-    return get_settings().data_dir / "ml-25m"
+    return get_settings().data_dir / "ml-32m"
 
 
 def load_movies() -> pd.DataFrame:
