@@ -21,7 +21,7 @@ The vibe of *Creep* is something else: awkwardness, cringe humor, slow dread, a 
    - [TMDB](https://www.themoviedb.org/): keywords people gave the movies, linked through the TMDB ids in MovieLens.
 2. **Movie text → vector.** For each movie, its top genome tags, user tags and TMDB keywords are joined into one text, and a ready-made Hugging Face model ([`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) through `sentence-transformers`) turns it into a vector (an embedding). Movies with a similar vibe get vectors close to each other. We don't train the model, we only use it.
 3. **Similar movies.** A movie is compared with the others in two ways: by its Tag Genome scores, which catch mood and style best, and by its embedding, which catches format and subject (found footage, the Soviet Union). The two similarities are put on one scale and summed, with weight 0.7 for the genome. For ~14k movies plain numpy is fast enough; a vector store (Qdrant, FAISS) can come later, if the catalog grows.
-4. **Wishes through an LLM** (next). First we find ~50 candidates with a similar vibe. Then an LLM picks the best of them for the wish ("scarier", "funnier") and explains why they fit.
+4. **Wishes through an LLM.** First we find ~50 candidates with a similar vibe. Then an LLM picks the best of them for the wish ("scarier", "funnier") and explains why they fit. The LLM comes from any OpenAI-compatible provider; several can be chained so a busy one falls through to the next.
 
 ## Status
 
@@ -33,7 +33,7 @@ Very early. For now it's a script for one person, not a service.
 - [x] Keywords from TMDB
 - [x] Embeddings, and similar movies by the genome and embeddings together
 - [x] The `vibe-recs` command: similar movies by title
-- [ ] Wishes in the request through an LLM
+- [x] Wishes in the request through an LLM
 - [ ] Measuring quality: a test set of "movie → movies that must be close" and recall@10 for the genome, embeddings and their mix, to choose the weights by numbers, not by eye
 
 ## Later: a movie social network
@@ -89,6 +89,13 @@ uv run scripts/embed_movies.py
 uv run vibe-recs creep 2014
 uv run vibe-recs amelie --top 20
 uv run vibe-recs --help
+```
+
+For a wish, add `--wish`. An LLM then picks the fitting movies and says why. It needs an LLM key
+in `.env` (see `.env.example`); without one, the commands above still work.
+
+```bash
+uv run vibe-recs creep 2014 --wish "scarier, and no humour"
 ```
 
 ## Data and license
