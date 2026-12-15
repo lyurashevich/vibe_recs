@@ -21,6 +21,8 @@ from vibe_recs.wishes import Candidate, pick_for_wish
 _YEAR = re.compile(r"^(?P<name>.*?)\s*\((?P<year>\d{4})\)\s*$")
 # MovieLens moves articles to the end: "Shining, The" is "The Shining".
 _ARTICLE = re.compile(r"^(?P<rest>.*), (?P<article>The|A|An)$")
+# A title the user half-remembers, pinned by its year: "house bunny 2008".
+_QUERY_YEAR = re.compile(r"^(?P<rest>.*?)\s+(?P<year>\d{4})$")
 
 
 def readable_names(titles: pd.Series) -> pd.DataFrame:
@@ -38,6 +40,13 @@ def find_movies(movies: pd.DataFrame, query: str) -> pd.DataFrame:
     exact = (names.name == query) | (names.name + " " + names.year == query)
     if exact.any():
         return movies[exact]
+    # A trailing year narrows a title we only have part of: "house bunny 2008" finds
+    # "House Bunny, The (2008)", whose name reads "the house bunny", not "house bunny".
+    if year_match := _QUERY_YEAR.match(query):
+        rest, year = year_match.group("rest"), year_match.group("year")
+        by_year = (names.year == year) & names.name.str.contains(rest, regex=False)
+        if by_year.any():
+            return movies[by_year]
     contains = names.name.str.contains(query, regex=False) | movies.title.str.lower().str.contains(
         query, regex=False
     )
