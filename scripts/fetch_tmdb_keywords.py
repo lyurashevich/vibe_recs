@@ -1,4 +1,4 @@
-"""Download the TMDB keywords of the tag genome movies into data/tmdb_keywords.jsonl.
+"""Download the TMDB keywords of the MovieLens movies into data/tmdb_keywords.jsonl.
 
 Each line of the file is one movie:
     {"movieId": 136602, "tmdbId": 250574, "keywords": ["psychopath", "stalker", ...]}
@@ -17,7 +17,7 @@ import httpx
 import pandas as pd
 
 from vibe_recs.config import get_settings
-from vibe_recs.movielens import load_genome_scores, load_links
+from vibe_recs.movielens import load_links
 from vibe_recs.tmdb import make_client, movie_keywords
 
 
@@ -43,8 +43,9 @@ def main() -> None:
 
     path = get_settings().data_dir / "tmdb_keywords.jsonl"
     fetched = fetched_movie_ids(path)
-    tmdb_ids = load_links().set_index("movieId").tmdbId
-    movie_ids = [int(m) for m in load_genome_scores().movieId.unique() if m not in fetched]
+    links = load_links()
+    tmdb_ids = links.set_index("movieId").tmdbId
+    movie_ids = [int(m) for m in links.movieId if m not in fetched]
     if args.limit is not None:
         movie_ids = movie_ids[: args.limit]
     print(f"{len(fetched)} movies already in {path}, fetching {len(movie_ids)}")
