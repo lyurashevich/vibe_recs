@@ -23,9 +23,8 @@ def save_embeddings(movie_ids: np.ndarray, vectors: np.ndarray, model: str = MOD
 
 
 def load_embeddings(model: str = MODEL) -> pd.DataFrame:
-    """The vectors as a table: one row per movie (index movieId), one column per number.
-
-    It has the shape of load_genome_matrix(), so the same search works on both.
+    """The vectors as a table: one row per movie (index movieId), one column per number,
+    the shape that search.py compares.
     """
     data = np.load(embeddings_path(model))
     return pd.DataFrame(data["vectors"], index=pd.Index(data["movie_ids"], name="movieId"))

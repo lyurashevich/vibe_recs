@@ -14,8 +14,8 @@ from dotenv import dotenv_values
 
 from vibe_recs.embeddings import load_embeddings
 from vibe_recs.movie_texts import movie_texts
-from vibe_recs.movielens import load_genome_matrix, load_movies
-from vibe_recs.search import hybrid_similar_movies
+from vibe_recs.movielens import load_movies
+from vibe_recs.search import similar_movies
 from vibe_recs.wishes import Candidate, build_messages, parse_answer
 
 HERE = Path(__file__).resolve().parent.parent / "benchmarks"
@@ -29,7 +29,7 @@ def creep_messages() -> tuple[list[dict], list[Candidate]]:
     """The wish prompt for Creep (the same for every model) and the candidates it lists."""
     titles = load_movies().set_index("movieId").title
     texts = movie_texts()
-    found = hybrid_similar_movies(load_genome_matrix(), load_embeddings(), CREEP, top_n=50)
+    found = similar_movies(load_embeddings(), CREEP, 50)
     candidates = [Candidate(i, titles[i], texts[i]) for i in found.index]
     return build_messages(titles[CREEP], texts[CREEP], WISH, candidates), candidates
 

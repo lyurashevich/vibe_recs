@@ -13,8 +13,8 @@ import pandas as pd
 from vibe_recs.embeddings import load_embeddings
 from vibe_recs.llm import AllProvidersFailed
 from vibe_recs.movie_texts import movie_texts
-from vibe_recs.movielens import load_genome_matrix, load_movies
-from vibe_recs.search import hybrid_similar_movies
+from vibe_recs.movielens import load_movies
+from vibe_recs.search import similar_movies
 from vibe_recs.wishes import Candidate, pick_for_wish
 
 # "Creep (2014)" -> name "Creep", year "2014".
@@ -54,21 +54,14 @@ def main() -> None:
         "--wish",
         help='what you want on top of the vibe ("scarier"); an LLM picks from the similar movies',
     )
-    parser.add_argument(
-        "--genome-weight",
-        type=float,
-        default=0.7,
-        help="0..1: how much mood and style (genome) count against format and subject (0.7)",
-    )
     args = parser.parse_args()
 
-    genome = load_genome_matrix()
     embeddings = load_embeddings()
-    # Only movies in the tag genome have vectors to compare.
-    movies = load_movies().set_index("movieId").loc[genome.index].reset_index()
+    # Only movies we have text (and so a vector) for are in the catalog.
+    movies = load_movies().set_index("movieId").loc[embeddings.index].reset_index()
     found = find_movies(movies, " ".join(args.title))
     if found.empty:
-        print("No such movie among the ones we know (the tag genome movies).")
+        print("No such movie among the ones we know (the ones we have tags or keywords for).")
         return
     if len(found) > 1:
         print("Several movies match, name one of them more exactly (e.g. with its year):")
@@ -79,21 +72,19 @@ def main() -> None:
     movie = found.iloc[0]
     by_id = movies.set_index("movieId")
     if args.wish:
-        recommend_for_wish(genome, embeddings, movie, by_id, args)
+        recommend_for_wish(embeddings, movie, by_id, args)
         return
     print(f"Like {movie.title}:\n")
-    similar = hybrid_similar_movies(
-        genome, embeddings, int(movie.movieId), args.genome_weight, args.top
-    )
+    similar = similar_movies(embeddings, int(movie.movieId), args.top)
     for rank, movie_id in enumerate(similar.index, start=1):
         print(f"{rank:>3}. {by_id.title[movie_id]}  ({by_id.genres[movie_id].replace('|', ', ')})")
 
 
-def recommend_for_wish(genome, embeddings, movie, by_id, args) -> None:
+def recommend_for_wish(embeddings, movie, by_id, args) -> None:
     """Ask the LLM to pick, among the similar movies, the ones that fit the wish."""
     texts = movie_texts()
     # Give the LLM a wide net (50), let it pick the args.top that fit the wish best.
-    found = hybrid_similar_movies(genome, embeddings, int(movie.movieId), args.genome_weight, 50)
+    found = similar_movies(embeddings, int(movie.movieId), 50)
     candidates = [Candidate(mid, by_id.title[mid], texts[mid]) for mid in found.index]
     print(f'Like {movie.title}, but "{args.wish}":\n')
     try:

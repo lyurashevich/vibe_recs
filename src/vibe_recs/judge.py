@@ -1,6 +1,6 @@
 """LLM-as-judge: a separate model scores how well each recommended movie matches a reference
 movie's vibe. No hand-made test set needed — the judge reads the movies' vibe tags and rates them,
-so we can compare the genome, the embeddings and their hybrid by a number."""
+so we can measure how well the search's recommendations fit."""
 
 import json
 from dataclasses import dataclass
