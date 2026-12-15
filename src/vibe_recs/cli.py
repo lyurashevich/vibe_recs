@@ -68,6 +68,15 @@ def find_movies_ru(movies: pd.DataFrame, ru_titles: pd.Series, query: str) -> pd
     return movies[movies.movieId.isin(chosen)]
 
 
+def title_of(movie_id: int, english: str, ru_titles: pd.Series | None) -> str:
+    """The Russian title with the year ("Криминальное чтиво (1994)") when the query was
+    Russian and we have one, else the English title as MovieLens gives it."""
+    if ru_titles is None or movie_id not in ru_titles.index:
+        return english
+    year = match.group("year") if (match := _YEAR.match(english)) else ""
+    return f"{ru_titles[movie_id]} ({year})" if year else ru_titles[movie_id]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Movies with a vibe similar to the one you name.")
     parser.add_argument(
@@ -105,21 +114,22 @@ def main() -> None:
     movie = found.iloc[0]
     by_id = movies.set_index("movieId")
     if args.wish:
-        recommend_for_wish(embeddings, movie, by_id, args)
+        recommend_for_wish(embeddings, movie, by_id, ru_titles, args)
         return
-    print(f"Like {movie.title}:\n")
+    print(f"Like {title_of(int(movie.movieId), movie.title, ru_titles)}:\n")
     similar = similar_movies(embeddings, int(movie.movieId), args.top)
     for rank, movie_id in enumerate(similar.index, start=1):
-        print(f"{rank:>3}. {by_id.title[movie_id]}  ({by_id.genres[movie_id].replace('|', ', ')})")
+        title = title_of(movie_id, by_id.title[movie_id], ru_titles)
+        print(f"{rank:>3}. {title}  ({by_id.genres[movie_id].replace('|', ', ')})")
 
 
-def recommend_for_wish(embeddings, movie, by_id, args) -> None:
+def recommend_for_wish(embeddings, movie, by_id, ru_titles, args) -> None:
     """Ask the LLM to pick, among the similar movies, the ones that fit the wish."""
     texts = movie_texts()
     # Give the LLM a wide net (50), let it pick the args.top that fit the wish best.
     found = similar_movies(embeddings, int(movie.movieId), 50)
     candidates = [Candidate(mid, by_id.title[mid], texts[mid]) for mid in found.index]
-    print(f'Like {movie.title}, but "{args.wish}":\n')
+    print(f'Like {title_of(int(movie.movieId), movie.title, ru_titles)}, but "{args.wish}":\n')
     try:
         picks, model = pick_for_wish(
             movie.title, texts[int(movie.movieId)], args.wish, candidates, args.top
@@ -133,6 +143,7 @@ def recommend_for_wish(embeddings, movie, by_id, args) -> None:
         return
     for rank, pick in enumerate(picks, start=1):
         genres = by_id.genres[pick.movie_id].replace("|", ", ")
-        print(f"{rank:>3}. {pick.title}  ({genres})")
+        title = title_of(pick.movie_id, pick.title, ru_titles)
+        print(f"{rank:>3}. {title}  ({genres})")
         print(f"     {pick.why}")
     print(f"\nchosen by {model}")
