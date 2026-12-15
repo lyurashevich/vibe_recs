@@ -34,6 +34,9 @@ Open questions and ideas to come back to.
   alone here. Caveats: the judge reads the same tags the methods are built from (which slightly
   favours the embeddings), the scores are mediocre (~1.0 out of 2.0), and one noisy judge is weak
   evidence — averaging several runs or comparing the methods pairwise would sharpen it.
+- **Confirmed on the new catalog.** After the move to ml-32m, the same judge over the same 15
+  movies (2 skipped as ambiguous names) gave the embeddings 1.07 — the same as the 1.04–1.06 on
+  the old genome catalog. Dropping the genome and growing the catalog ~5x did not cost quality.
 
 ## Direction: the bigger catalog
 
