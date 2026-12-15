@@ -4,27 +4,22 @@ Open questions and ideas to come back to.
 
 ## Tags
 
-- **Tags that mean the same thing.** The genome has both `russian` and `russia` (*Cargo 200*:
-  0.89 and 0.75), and the same idea is spelled differently across sources: `rape` in the genome,
-  `rape attempt` in user tags and TMDB keywords. In a movie's text they repeat each other and give
-  that idea more weight than it should have. Options: merge them by hand, or by how close their
-  embeddings are.
-- **How many genome tags to take.** Now it's the top 15, but *Creep*'s `dark humor` (0.37) is
-  34th and is left out, while below ~0.4 there is noise (`supernatural`, `demons`). A score
-  threshold may work better than a fixed number.
+- **Tags that mean the same thing.** The same idea is spelled differently across sources:
+  `russia` and `russian`, or `rape` (user tags) and `rape attempt` (TMDB keywords). In a movie's
+  text they repeat each other and give that idea more weight than it should have. Options: merge
+  them by hand, or by how close their embeddings are.
+- **How many user tags to take.** Now it's the 15 most-given (by at least two people). Too few
+  drops good tags, too many let in noise; the number was picked by eye, not measured.
 - **Tags that are not the vibe.** Quality and fame (`great movie`, `imdb top 250`,
   `exceptional acting`), names (`tom hanks`, `aleksey balabanov`), small plot details from TMDB
   (`bath`, `walkie talkie`, `aftercreditsstinger`).
 
 ## Catalog
 
-- **Movies outside the tag genome.** The catalog is only the ~13.8k genome movies, so a movie
-  with few ratings can never be recommended. *Megan Is Missing* (39 ratings) is not in the genome,
-  though it is what someone who liked *Creep* may want: creepy, found footage, about a real
-  predator. Its user tags and TMDB keywords (`found footage`, `screenlife`, `pseudo-documentary`)
-  give it 0.73 to *Creep* with bge-small, below found footage horror like *Blair Witch* (0.81).
-  To grow the catalog: download TMDB keywords for every MovieLens movie with a TMDB id (~62k),
-  and take user tags even if only one person gave them for movies with no genome.
+- **Movies with no text.** The catalog is the ~64k movies (of 87k) that have user tags or TMDB
+  keywords; the other ~21k have neither, so there is nothing to embed and they are left out and can
+  never be recommended. Taking user tags given by a single person, or adding other sources (plot
+  summaries, reviews), would bring some of them in.
 - **The tags tell the plot, not the vibe.** *Megan Is Missing*'s text is mostly `teenage girl`,
   `internet`, `missing person`; what it shares with *Creep* (an intimate, realistic, "could be
   real" feel) is hardly in the words. A vibe description written by an LLM may close that gap.
@@ -42,7 +37,7 @@ Open questions and ideas to come back to.
 
 ## Direction: the bigger catalog
 
-- **Chosen: move to ml-32m, embeddings only.** Since dropping the genome costs no measurable
+- **Done: moved to ml-32m, embeddings only.** Since dropping the genome cost no measurable
   quality (see Quality), switch the catalog from ml-25m (tag genome, ~13.8k movies, up to 2019) to
   ml-32m (87,585 movies, up to 2023, no genome). Gains: newer movies can be recommended, far more
   titles, and simpler code — one similarity, no z-score mixing, no genome files. Trade-off: no
