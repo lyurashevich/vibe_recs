@@ -47,3 +47,17 @@ Open questions and ideas to come back to.
   genome signal, so all search becomes embeddings over TMDB keywords and user tags, and the tag
   notes above matter more. ml-32m ships no genome-scores file, and no newer MovieLens release pairs
   a genome with recent movies, so keeping both was not an option.
+
+## Russian language
+
+Russian input and output work: a Cyrillic query matches the TMDB Russian titles, and the
+recommendations show Russian titles with their year, falling back to English where there is no
+translation. Two things to improve later:
+
+- **Titles inside the `--wish` explanations stay English.** The LLM writes its "why" in Russian
+  but names movies by their original (English) title, so a Russian answer reads half-English.
+  Worth giving the LLM the Russian titles, or swapping them into the explanation afterwards.
+- **Odd word choices in the LLM's Russian.** It reaches for transliterated or stilted words
+  (seen: "сорорити", "соседях-фратерах") and does not echo the wording of the wish — asked for
+  "утёрли нос стервам" it kept saying "оттирать". A better prompt (reuse the user's own words,
+  prefer plain Russian) would help.
