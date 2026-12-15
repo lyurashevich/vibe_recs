@@ -1,9 +1,10 @@
 """The text that describes a movie's vibe, to be turned into an embedding.
 
-It is the movie's tags: the tag genome ones first, then the ones users gave it most, then its
-TMDB keywords:
+It is the movie's tags: the ones users gave it most, then its TMDB keywords:
 
-    horror, creepy, weird, ..., found footage, stalker, ..., animal mask, pseudo-documentary, ...
+    found footage, stalker, creepy, ..., animal mask, pseudo-documentary, ...
+
+A movie with neither user tags nor keywords has no text, so it is left out of the catalog.
 """
 
 import json
@@ -11,16 +12,7 @@ import json
 import pandas as pd
 
 from vibe_recs.config import get_settings
-from vibe_recs.movielens import load_genome_scores, load_genome_tags, load_user_tags
-
-
-def top_genome_tags(n: int = 15) -> pd.Series:
-    """The n tags that fit each movie best by the tag genome: movieId -> ["horror", ...]."""
-    scores = load_genome_scores()
-    names = load_genome_tags().set_index("tagId").tag
-    # Sorting once and taking the first n rows of every movie keeps each movie's best first.
-    top = scores.sort_values("relevance", ascending=False).groupby("movieId").head(n)
-    return top.assign(tag=top.tagId.map(names)).groupby("movieId").tag.agg(list)
+from vibe_recs.movielens import load_movies, load_user_tags
 
 
 def frequent_user_tags(min_users: int = 2, n: int = 15) -> pd.Series:
@@ -49,19 +41,24 @@ def load_tmdb_keywords() -> pd.Series:
     return pd.Series(keywords, name="keywords")
 
 
-def movie_text(genome_tags: list[str], user_tags: list[str], tmdb_keywords: list[str]) -> str:
+def movie_text(user_tags: list[str], tmdb_keywords: list[str]) -> str:
     """The movie's text from its tags and keywords."""
-    # dict.fromkeys drops the tags that are in more than one list and keeps the order.
-    return ", ".join(dict.fromkeys(genome_tags + user_tags + tmdb_keywords))
+    # dict.fromkeys drops the tags that are in both lists and keeps the order.
+    return ", ".join(dict.fromkeys(user_tags + tmdb_keywords))
 
 
 def movie_texts() -> pd.Series:
-    """The texts of all tag genome movies: movieId -> "horror, creepy, ..."."""
-    genome_tags = top_genome_tags()
+    """The texts of every movie that has any tags or keywords: movieId -> "found footage, ...".
+
+    Movies with no text at all are left out, so they never become the catalog.
+    """
     user_tags = frequent_user_tags()
     tmdb_keywords = load_tmdb_keywords()
+    catalog = set(load_movies().movieId)
+    movie_ids = (set(user_tags.index) | set(tmdb_keywords.index)) & catalog
     texts = {
-        movie_id: movie_text(tags, user_tags.get(movie_id, []), tmdb_keywords.get(movie_id, []))
-        for movie_id, tags in genome_tags.items()
+        movie_id: text
+        for movie_id in movie_ids
+        if (text := movie_text(user_tags.get(movie_id, []), tmdb_keywords.get(movie_id, [])))
     }
     return pd.Series(texts, name="text")

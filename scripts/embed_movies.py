@@ -1,4 +1,4 @@
-"""Turn the texts of all tag genome movies into vectors and save them to data/."""
+"""Turn every movie text into a vector and save them to data/ (see movie_texts.py)."""
 
 import time
 
