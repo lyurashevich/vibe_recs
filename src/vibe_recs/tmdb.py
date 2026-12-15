@@ -1,5 +1,6 @@
 """Reading movies from the TMDB API (https://developer.themoviedb.org/reference)."""
 
+import re
 import time
 
 import httpx
@@ -11,6 +12,8 @@ API = "https://api.themoviedb.org/3"
 _ATTEMPTS = 4
 # Too many requests, or the server failed for now: worth trying again.
 _RETRY_STATUSES = {429, 500, 502, 503, 504}
+# At least one Cyrillic letter: tells a real Russian title from an English fallback.
+_CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
 
 def make_client() -> httpx.Client:
@@ -51,3 +54,14 @@ def movie_keywords(client: httpx.Client, tmdb_id: int) -> list[str] | None:
         return None
     response.raise_for_status()
     return [keyword["name"] for keyword in response.json()["keywords"]]
+
+
+def movie_title_ru(client: httpx.Client, tmdb_id: int) -> str | None:
+    """The movie's Russian title on TMDB, or None if it has no Russian translation
+    (TMDB then falls back to the English title, which we don't want)."""
+    response = _get(client, f"/movie/{tmdb_id}?language=ru-RU")
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    title = response.json().get("title") or ""
+    return title if _CYRILLIC.search(title) else None
