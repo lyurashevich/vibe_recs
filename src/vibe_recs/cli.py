@@ -14,6 +14,7 @@ from vibe_recs.embeddings import load_embeddings
 from vibe_recs.llm import AllProvidersFailed
 from vibe_recs.movie_texts import movie_texts
 from vibe_recs.movielens import load_movies
+from vibe_recs.ru_titles import load_ru_titles
 from vibe_recs.search import similar_movies
 from vibe_recs.wishes import Candidate, pick_for_wish
 
@@ -23,6 +24,8 @@ _YEAR = re.compile(r"^(?P<name>.*?)\s*\((?P<year>\d{4})\)\s*$")
 _ARTICLE = re.compile(r"^(?P<rest>.*), (?P<article>The|A|An)$")
 # A title the user half-remembers, pinned by its year: "house bunny 2008".
 _QUERY_YEAR = re.compile(r"^(?P<rest>.*?)\s+(?P<year>\d{4})$")
+# At least one Cyrillic letter: the query is Russian, so match Russian titles.
+_CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
 
 def readable_names(titles: pd.Series) -> pd.DataFrame:
@@ -53,6 +56,18 @@ def find_movies(movies: pd.DataFrame, query: str) -> pd.DataFrame:
     return movies[contains]
 
 
+def find_movies_ru(movies: pd.DataFrame, ru_titles: pd.Series, query: str) -> pd.DataFrame:
+    """The movies whose Russian title is the query ("криминальное чтиво"), or, if none is,
+    whose Russian title contains it. Only movies that have a Russian title can match."""
+    query = query.lower().strip()
+    names = ru_titles.str.lower()
+    if (exact := names == query).any():
+        chosen = names.index[exact]
+    else:
+        chosen = names.index[names.str.contains(query, regex=False)]
+    return movies[movies.movieId.isin(chosen)]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Movies with a vibe similar to the one you name.")
     parser.add_argument(
@@ -68,14 +83,23 @@ def main() -> None:
     embeddings = load_embeddings()
     # Only movies we have text (and so a vector) for are in the catalog.
     movies = load_movies().set_index("movieId").loc[embeddings.index].reset_index()
-    found = find_movies(movies, " ".join(args.title))
+    query = " ".join(args.title)
+    # A Russian query matches Russian titles; an English one keeps the old path.
+    ru_titles = load_ru_titles() if _CYRILLIC.search(query) else None
+    if ru_titles is not None:
+        found = find_movies_ru(movies, ru_titles, query)
+    else:
+        found = find_movies(movies, query)
     if found.empty:
         print("No such movie among the ones we know (the ones we have tags or keywords for).")
         return
     if len(found) > 1:
         print("Several movies match, name one of them more exactly (e.g. with its year):")
-        for title in found.title.head(20):
-            print(f"  {title}")
+        for row in found.head(20).itertuples():
+            if ru_titles is not None:
+                print(f"  {ru_titles[row.movieId]} / {row.title}")
+            else:
+                print(f"  {row.title}")
         return
 
     movie = found.iloc[0]
